@@ -1,0 +1,41 @@
+{
+  "name": "xsidian-claude-bridge",
+  "version": "0.1.0",
+  "description": "Claude models for xsidian-shell, through the Claude Code you already have",
+  "keywords": ["xsidian-package", "claude", "claude-code"],
+  "license": "MIT",
+  "type": "module",
+  "xsidian": {
+    "extensions": ["./src/index.ts"]
+  },
+  "files": ["src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun check --no-script",
+    "check": "bun check --no-script && bun test"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@strands-agents/sdk": "*"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@strands-agents/sdk": "1.29.0",
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "@anthropic-ai/claude-agent-sdk-darwin-arm64": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-darwin-x64": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-linux-arm64": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-linux-x64": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-win32-arm64": "file:./src/no-binary",
+    "@anthropic-ai/claude-agent-sdk-win32-x64": "file:./src/no-binary"
+  }
+}

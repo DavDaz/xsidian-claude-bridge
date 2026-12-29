@@ -1,0 +1,6 @@
+{
+  "name": "no-claude-binary",
+  "version": "1.0.0",
+  "description": "Empty. Stands where the Agent SDK would download its own copy of Claude Code, which this package does not use.",
+  "license": "MIT"
+}
