@@ -293,3 +293,46 @@ test('a cut answer is told as cut, also when Claude Code says it as an error fir
 
   expect(stopOf(await ask(model(claude), say('Hi')))).toBe('maxTokens')
 })
+
+test('a stream that starts again fails the turn, as its calls could run twice', async () => {
+  const claude = fakeClaude(async (session) => {
+    await session.prompt()
+    session.emit(start('m1'))
+    session.emit(start('m2'))
+  })
+
+  expect(await outcome(ask(model(claude), say('Hi')))).toContain('started its answer again')
+})
+
+test('when Claude Code ended between two messages, the next one starts another with the conversation', async () => {
+  const claude = fakeClaude(async (session) => {
+    session.options.spawnClaudeCodeProcess({ command: 'sleep', args: ['60'], env: process.env, signal: session.options.abortController.signal })
+    await session.prompt()
+    session.answer({ text: 'one' })
+    await session.prompt()
+    session.answer({ text: 'two' })
+  })
+  let pid = 0
+  const bridge = model({
+    ...claude,
+    query: ((given: any) => {
+      const spawn = given.options.spawnClaudeCodeProcess
+      given.options.spawnClaudeCodeProcess = (options: any) => {
+        const child = spawn(options)
+        pid ||= child.pid
+        return child
+      }
+      return claude.query(given)
+    }) as typeof claude.query,
+  })
+  await ask(bridge, say('Hi'))
+
+  process.kill(pid, 'SIGKILL')
+  await Bun.sleep(50)
+  const history = [...say('Hi'), new Message({ role: 'assistant', content: [new TextBlock('one')] }), ...say('And?')]
+  await ask(bridge, history)
+
+  expect(claude.sessions).toHaveLength(2)
+  expect(claude.sessions[1]!.prompts[0]).toContain('one')
+  await bridge.close()
+})

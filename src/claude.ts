@@ -92,6 +92,8 @@ export function ownProcess(grace = GRACE_MS) {
       child = started
       return started
     },
+    /** Whether it was started and is gone, though nobody ended it. */
+    gone: () => child !== undefined && (child.exitCode !== null || child.signalCode !== null),
     stop: (): Promise<void> => (stopping ??= end(child, grace)),
   }
 }

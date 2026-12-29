@@ -69,6 +69,11 @@ export class Live {
     }
   }
 
+  /** Whether Claude Code ended while nothing was asked of it. */
+  get gone(): boolean {
+    return this.child.gone()
+  }
+
   private async *prompts() {
     while (!this.ending) {
       const next = this.outbox.shift()

@@ -155,7 +155,7 @@ export function createClaudeModel(Base: typeof Model, modelId: string, deps: Dep
 
     private async ready(messages: Message[], options: StreamOptions, forced: string | undefined, setup: string): Promise<Live> {
       const { live, seen } = this
-      if (live && seen?.setup === setup && (await goOn(live, seen, messages, forced))) return live
+      if (live && !live.gone && seen?.setup === setup && (await goOn(live, seen, messages, forced))) return live
 
       this.release()
       if (options.cancelSignal?.aborted) throw stopped()

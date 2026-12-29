@@ -72,6 +72,8 @@ export async function* readTurn(live: Live): AsyncGenerator<ModelStreamEvent, Tu
 
     const { event } = message
     if (event.type === 'message_start') {
+      // What came before was already given to the host, which would run its calls and then those of this one.
+      if (turn) throw new Error('Claude Code started its answer again, as when the connection breaks: try again')
       live.streamed = event.message.id
       counts = { ...event.message.usage }
       turn = { content: [], calls: [] }
