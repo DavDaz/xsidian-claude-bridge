@@ -14,7 +14,7 @@ This package does not install Claude Code and does not ask you for a password or
 ## Install
 
 ```bash
-xsidian-shell add npm:xsidian-claude-bridge     # once it is published in npm
+xsidian-shell add npm:xsidian-claude-bridge
 xsidian-shell add ./xsidian-claude-bridge       # or from a folder with its source
 ```
 
