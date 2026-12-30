@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test'
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import { childEnv, findClaude, ownProcess } from '../src/claude.ts'
+import { childEnv, findClaude, loginStatus, ownProcess } from '../src/claude.ts'
 import { ask, fakeClaude, model } from './fake-claude.ts'
 
 async function folder(run: (path: string) => unknown) {
@@ -117,4 +117,39 @@ test('a path that is not a program says so, and what to do', () =>
 
 test('a broken stream is not asked again without one', () => {
   expect(childEnv({}, 1).CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK).toBe('1')
+})
+
+/** A claude that answers `auth status` with this text and code, and writes what it was called with. */
+async function statusOf(path: string, says: string, code = 0) {
+  const claude = join(path, 'claude')
+  await writeFile(claude, `#!/bin/sh\necho "$@" > "${path}/asked"\ncat <<'END'\n${says}\nEND\nexit ${code}\n`)
+  await chmod(claude, 0o755)
+  return loginStatus({ PATH: `${path}:${process.env.PATH}` })
+}
+
+test.each([
+  [{ loggedIn: true, authMethod: 'claude.ai', subscriptionType: 'max', email: 'ana@example.com', orgName: 'Private Inc' }, 'with your max subscription'],
+  [{ loggedIn: true, authMethod: 'claude.ai' }, 'with your Claude account'],
+  [{ loggedIn: true, authMethod: 'api_key' }, 'with an API key, which is billed apart'],
+  [{ loggedIn: true, authMethod: 'something new' }, ''],
+])('Claude Code says it is logged in with %p', (answer, detail) =>
+  folder(async (path) => {
+    // Nothing else of the account is passed on.
+    expect(await statusOf(path, JSON.stringify(answer))).toEqual({ loggedIn: true, detail })
+    expect(await Bun.file(join(path, 'asked')).text()).toBe('auth status --json\n')
+  }))
+
+test('it is not logged in when it says so, though it ends with an error', () =>
+  folder(async (path) => {
+    expect(await statusOf(path, '{"loggedIn":false,"authMethod":"none"}', 1)).toEqual({ loggedIn: false, detail: '' })
+  }))
+
+test('an answer that is not understood is an error, without the answer', () =>
+  folder(async (path) => {
+    const failed = await statusOf(path, 'unknown command auth ana@example.com', 1).catch((error: Error) => error.message)
+    expect(failed).toBe('Claude Code did not say whether it is logged in: it may be too old')
+  }))
+
+test('without Claude Code its state says to install it', () => {
+  expect(loginStatus({ PATH: '' })).rejects.toThrow('Install Claude Code')
 })

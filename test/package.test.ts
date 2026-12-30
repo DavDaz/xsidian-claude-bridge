@@ -27,6 +27,16 @@ test('the provider claude, with opus, sonnet and haiku, and a new model each tim
   expect(made.getConfig()).toMatchObject({ modelId: 'opus', contextWindowLimit: 50_000, maxTokens: 128_000 })
 })
 
+test('its login is the one of Claude Code, and it takes no secret', async () => {
+  const providers: any[] = []
+  await extension({ Model, provider: (given: unknown) => void providers.push(given) })
+
+  const { login } = providers[0]
+  expect(Object.keys(login).sort()).toEqual(['how', 'name', 'status'])
+  expect(login.name).toBe('Anthropic (Claude Code)')
+  expect(login.how).toContain('claude auth login')
+})
+
 test('the tools are offered with their schemas, flat at the top, which Claude Code needs', async () => {
   const claude = fakeClaude(async (session) => {
     await session.prompt()

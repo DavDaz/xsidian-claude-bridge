@@ -27,6 +27,36 @@ export function findClaude(env: NodeJS.ProcessEnv): string {
   throw new Error(`Claude Code was not found. ${INSTALL}, or set XSIDIAN_CLAUDE_PATH to it`)
 }
 
+const STATUS_MS = 10_000
+
+/** With what it is logged in. Its answer also has the address and the organization of the person, which stay here. */
+function accountOf({ authMethod, subscriptionType }: { authMethod?: unknown; subscriptionType?: unknown }): string {
+  if (typeof subscriptionType === 'string' && subscriptionType) return `with your ${subscriptionType} subscription`
+  if (authMethod === 'claude.ai') return 'with your Claude account'
+  return authMethod === 'api_key' ? 'with an API key, which is billed apart' : ''
+}
+
+/** Asks Claude Code whether the person is logged in. It calls no model. */
+export async function loginStatus(env: NodeJS.ProcessEnv): Promise<{ loggedIn: boolean; detail: string }> {
+  const child = Bun.spawn([findClaude(env), 'auth', 'status', '--json'], {
+    env: withoutSession(env),
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'ignore',
+    timeout: STATUS_MS,
+  })
+  const said = await new Response(child.stdout).text()
+  await child.exited
+  try {
+    const answer = JSON.parse(said)
+    // Not logged in is an error for it, so its exit code says nothing more.
+    if (typeof answer.loggedIn === 'boolean') return { loggedIn: answer.loggedIn, detail: answer.loggedIn ? accountOf(answer) : '' }
+  } catch {
+    // Said below, without what it answered.
+  }
+  throw new Error('Claude Code did not say whether it is logged in: it may be too old')
+}
+
 /** What a Claude Code sets for its own children. Passed on, ours would take itself for part of that session. */
 const PARENT_SESSION = [
   'CLAUDECODE', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_PID',
@@ -34,6 +64,12 @@ const PARENT_SESSION = [
   'CLAUDE_AGENT_SDK_VERSION', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_CODE_MESSAGING_SOCKET',
   'CLAUDE_CODE_MESSAGING_TOKEN',
 ]
+
+function withoutSession(parent: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env = { ...parent }
+  if (parent.CLAUDECODE) for (const name of PARENT_SESSION) delete env[name]
+  return env
+}
 
 /** The host decides what the model reads, so Claude Code adds, keeps and fetches as little as it can. */
 const GUARDS = {
@@ -60,9 +96,7 @@ const GUARDS = {
 
 /** The rest of the environment passes, as it may say how the person reaches Claude. */
 export function childEnv(parent: NodeJS.ProcessEnv, maxTokens: number): NodeJS.ProcessEnv {
-  const env = { ...parent }
-  if (parent.CLAUDECODE) for (const name of PARENT_SESSION) delete env[name]
-  return { ...env, ...GUARDS, CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(maxTokens) }
+  return { ...withoutSession(parent), ...GUARDS, CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(maxTokens) }
 }
 
 const GRACE_MS = 2000

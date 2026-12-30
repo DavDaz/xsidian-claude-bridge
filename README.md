@@ -22,6 +22,12 @@ xsidian-shell warns you that the package brings code and asks before saving it. 
 
 To remove it: `xsidian-shell remove xsidian-claude-bridge`.
 
+## Log in
+
+The login is the one of Claude Code. In xsidian-shell, `/login` lists **Anthropic (Claude Code)** while this package is installed: it says whether you are logged in and with what kind of account. If you are not, run `claude auth login` in another terminal, and let `/login` look again. It asks Claude Code with `claude auth status`, which calls no model. Nothing is typed in xsidian-shell nor kept by it, and your address and organization are not shown.
+
+It needs a xsidian-shell from 2026-12-30 or later. An older one works the same, without this entry in `/login`.
+
 ## Use
 
 Open xsidian-shell and choose a model with `/model`, or name it with `--model claude/sonnet`.
