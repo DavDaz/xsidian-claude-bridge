@@ -60,7 +60,7 @@ export XSIDIAN_CLAUDE_PATH=/path/to/claude
 - Settings in `~/.claude/settings.json` are not read. If you reach Claude through Bedrock, Vertex or a key helper set up there, set it up with environment variables instead.
 - After `/compact`, a change of model or of tools, or an answer that was cut, Claude Code starts over and is sent the earlier conversation as text. That request costs more than usual, as nothing of it is cached.
 - When xsidian-shell needs a tool to be called, the answer is shown once it is complete and not as it is written, and it may take up to two more requests. Their tokens are added up, so the size of the conversation looks larger than it is until the next turn.
-- The reasoning of the model is not shown.
+- What Claude thinks is shown as the summary Claude gives of it, not word by word. It may not think on a short request, and the effort of a profile is not passed on.
 - Images are not passed on.
 - Tried only on Linux.
 

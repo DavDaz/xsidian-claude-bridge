@@ -57,8 +57,9 @@ export class Live {
       strictMcpConfig: true,
       persistSession: false,
       includePartialMessages: true,
-      // A prompt that starts with a slash is words, not a command of Claude Code.
-      extraArgs: { 'disable-slash-commands': null },
+      // A prompt that starts with a slash is words, not a command of Claude Code. And the newer models think without
+      // giving the text unless asked for it: the `thinking` option would also choose how they think.
+      extraArgs: { 'disable-slash-commands': null, 'thinking-display': 'summarized' },
     }
     try {
       this.query = query({ prompt: this.prompts(), options })

@@ -223,5 +223,5 @@ test('the first prompt of a conversation is sent as it is', async () => {
   await ask(model(claude), [new Message({ role: 'user', content: [new TextBlock('/etc is where?')] })])
 
   expect(claude.sessions[0]!.prompts).toEqual(['/etc is where?'])
-  expect(claude.sessions[0]!.options.extraArgs).toEqual({ 'disable-slash-commands': null })
+  expect(claude.sessions[0]!.options.extraArgs).toEqual({ 'disable-slash-commands': null, 'thinking-display': 'summarized' })
 })

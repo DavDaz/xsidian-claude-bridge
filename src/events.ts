@@ -52,8 +52,8 @@ function usageOf(counts: Counts): Required<Usage> {
 export async function* readTurn(live: Live): AsyncGenerator<ModelStreamEvent, Turn> {
   let counts: Counts = {}
   let turn: Pick<Turn, 'content' | 'calls'> | undefined
-  /** The block being written, unless it is one the host is not given, such as reasoning. */
-  let block: { text: string } | { id: string; name: string; json: string } | undefined
+  /** The block being written, unless it is one the host is not given. A thought is `told` once the host has some of it. */
+  let block: { text: string } | { id: string; name: string; json: string } | { told: boolean } | undefined
 
   for (;;) {
     const message = await live.next()
@@ -88,6 +88,11 @@ export async function* readTurn(live: Live): AsyncGenerator<ModelStreamEvent, Tu
         const name = started.name.startsWith(PREFIX) ? started.name.slice(PREFIX.length) : started.name
         block = { id: started.id, name, json: '' }
         yield { type: 'modelContentBlockStartEvent', start: { type: 'toolUseStart', name, toolUseId: started.id } }
+      } else if (started.type === 'thinking') block = { told: false }
+      else if (started.type === 'redacted_thinking') {
+        block = { told: true }
+        yield { type: 'modelContentBlockStartEvent' }
+        yield { type: 'modelContentBlockDeltaEvent', delta: { type: 'reasoningContentDelta', redactedContent: Buffer.from(started.data, 'base64') } }
       } else block = undefined
     } else if (event.type === 'content_block_delta' && block) {
       if (event.delta.type === 'text_delta' && 'text' in block) {
@@ -96,8 +101,22 @@ export async function* readTurn(live: Live): AsyncGenerator<ModelStreamEvent, Tu
       } else if (event.delta.type === 'input_json_delta' && 'json' in block) {
         block.json += event.delta.partial_json
         yield { type: 'modelContentBlockDeltaEvent', delta: { type: 'toolUseInputDelta', input: event.delta.partial_json } }
+      } else if ('told' in block && (event.delta.type === 'thinking_delta' || event.delta.type === 'signature_delta')) {
+        const delta = event.delta.type === 'thinking_delta' ? { text: event.delta.thinking } : { signature: event.delta.signature }
+        if (!delta.text && !delta.signature) continue
+        // Strands takes a block with nothing in it for an empty text.
+        if (!block.told) yield { type: 'modelContentBlockStartEvent' }
+        block.told = true
+        yield { type: 'modelContentBlockDeltaEvent', delta: { type: 'reasoningContentDelta', ...delta } }
       }
     } else if (event.type === 'content_block_stop' && block) {
+      // A thought is not in `content`: it is not part of how a message is known to be the same.
+      if ('told' in block) {
+        const { told } = block
+        block = undefined
+        if (told) yield { type: 'modelContentBlockStopEvent' }
+        continue
+      }
       if ('text' in block) turn?.content.push({ type: 'textBlock', text: block.text })
       else {
         // A cut call has no whole input. Its turn is not remembered, so any will do.

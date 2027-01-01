@@ -8,7 +8,10 @@ import { createClaudeModel } from '../src/model.ts'
 
 export interface Say {
   text?: string
+  /** An empty one is signed and has no text, as when Claude keeps it to itself. */
   thinking?: string
+  /** A thought given encrypted, in base64. */
+  redacted?: string
   /** Each call as [id, name, input]. */
   calls?: [string, string, unknown?][]
   stop?: string
@@ -105,7 +108,7 @@ export class Session {
   }
 
   /** One answer of the API, as Claude Code streams it. */
-  say({ text, thinking, calls = [], stop, usage = {} }: Say) {
+  say({ text, thinking, redacted, calls = [], stop, usage = {} }: Say) {
     const { input = 10, output = 5, cacheRead = 0, cacheWrite = 0 } = usage
     this.event({
       type: 'message_start',
@@ -118,7 +121,10 @@ export class Session {
       this.event({ type: 'content_block_stop', index })
       index++
     }
-    if (thinking) block({ type: 'thinking' }, [{ type: 'thinking_delta', thinking }, { type: 'signature_delta', signature: 's' }])
+    if (thinking !== undefined) {
+      block({ type: 'thinking', thinking: '', signature: '' }, [{ type: 'thinking_delta', thinking }, { type: 'signature_delta', signature: 's' }])
+    }
+    if (redacted) block({ type: 'redacted_thinking', data: redacted }, [])
     if (text) block({ type: 'text', text: '' }, [{ type: 'text_delta', text }])
     for (const [id, name, value = {}] of calls) {
       const json = JSON.stringify(value)
@@ -183,7 +189,7 @@ export const ask = (claude: ClaudeModel, messages: Message[], options?: StreamOp
 
 export const usageOf = (events: any[]) => events.find((event) => event.type === 'modelMetadataEvent')?.usage
 export const stopOf = (events: any[]) => events.find((event) => event.type === 'modelMessageStopEvent')?.stopReason
-export const textOf = (events: any[]) => events.map((event) => event.delta?.text ?? '').join('')
+export const textOf = (events: any[]) => events.map((event) => (event.delta?.type === 'textDelta' ? event.delta.text : '')).join('')
 export const callsOf = (events: any[]): string[] => events.flatMap((event) => (event.start?.name ? [event.start.name] : []))
 
 export const until = async (done: () => unknown, ms = 2000) => {

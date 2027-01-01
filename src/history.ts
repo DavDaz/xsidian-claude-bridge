@@ -8,7 +8,7 @@ export interface Said {
   content: readonly (ContentBlock | { type: 'textBlock'; text: string } | { type: 'toolUseBlock'; toolUseId: string; name: string; input: unknown })[]
 }
 
-/** Reasoning is not passed to the host, cache marks are not part of the conversation, and Strands drops empty text. */
+/** Reasoning is not what was said, cache marks are not part of the conversation, and Strands drops empty text. */
 function compared(block: Said['content'][number]): unknown[] {
   if (block.type === 'reasoningBlock' || block.type === 'cachePointBlock') return []
   if (block.type === 'textBlock') return block.text.trim() ? [['text', block.text]] : []
