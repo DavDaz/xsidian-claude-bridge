@@ -1,6 +1,6 @@
 {
   "name": "xsidian-claude-bridge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Claude models for xsidian-shell, through the Claude Code you already have",
   "keywords": ["xsidian-package", "claude", "claude-code"],
   "license": "MIT",
